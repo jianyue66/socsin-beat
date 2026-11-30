@@ -72,12 +72,13 @@ it('shows a short impact in the hit lane, but not on an empty strike', () => {
   press('Enter')
   frame(2150)
   press('f', 'KeyF')
-  expect(host.querySelector('.note-impact')).toBeNull()
+  expect(host.querySelector('.lane-impact')).toBeNull()
   press('d', 'KeyD')
-  expect(host.querySelector('.judge-line + .impact-track > .impact-lane:first-child > .note-impact.great')).not.toBeNull()
-  expect(host.querySelector('.lane:first-child .note.tap:not(.note-flash)')).toBeNull()
+  expect(host.querySelector('.lane:first-child .input-zone > .lane-impact.great')).not.toBeNull()
+  expect(host.querySelector('.lane:first-child .note.tap')).toBeNull()
+  expect(host.querySelector('.impact-track, .note-track .lane-impact, .note-flash')).toBeNull()
   frame(2510)
-  expect(host.querySelector('.note-impact')).toBeNull()
+  expect(host.querySelector('.lane-impact')).toBeNull()
 })
 
 it('lights a hold while pressed and shows an impact on a timed release', () => {
@@ -88,8 +89,7 @@ it('lights a hold while pressed and shows an impact on a timed release', () => {
   frame(4200)
   act(() => { window.dispatchEvent(new KeyboardEvent('keyup', { key: 'j', code: 'KeyJ' })) })
   expect(host.querySelector('.note.hold.charging')).toBeNull()
-  expect(host.querySelector('.impact-lane:nth-child(3) .note-impact.perfect')).not.toBeNull()
-  expect(host.querySelector('.lane:nth-child(3) .note-flash.hold.perfect')).not.toBeNull()
+  expect(host.querySelector('.lane:nth-child(3) .input-zone > .lane-impact.perfect')).not.toBeNull()
 })
 
 it('replays button feedback on clicks and shortcuts', () => {
@@ -110,11 +110,10 @@ it('replays button feedback on clicks and shortcuts', () => {
 it('shows a red impact when an unhit note expires', () => {
   press('Enter')
   frame(2320)
-  expect(host.querySelector('.note-impact.miss')).toBeNull()
+  expect(host.querySelector('.lane-impact.miss')).toBeNull()
   frame(2500)
-  expect(host.querySelector('.impact-lane:first-child .note-impact.miss')).not.toBeNull()
-  expect(host.querySelector('.lane:first-child .note.tap:not(.note-flash)')).toBeNull()
-  expect(host.querySelector('.lane:first-child .note-flash.tap.miss')).not.toBeNull()
+  expect(host.querySelector('.lane:first-child .input-zone > .lane-impact.miss')).not.toBeNull()
+  expect(host.querySelector('.lane:first-child .note.tap')).toBeNull()
 })
 
 it('shows a miss flash when a hold note expires at its tail', () => {
@@ -122,5 +121,6 @@ it('shows a miss flash when a hold note expires at its tail', () => {
   frame(3200)
   press('j', 'KeyJ')
   frame(4400)
-  expect(host.querySelector('.lane:nth-child(3) .note-flash.hold.miss')).not.toBeNull()
+  expect(host.querySelector('.lane:nth-child(3) .input-zone > .lane-impact.miss')).not.toBeNull()
+  expect(host.querySelector('.lane:nth-child(3) .note.hold')).toBeNull()
 })

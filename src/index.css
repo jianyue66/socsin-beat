@@ -4,87 +4,32 @@
 .note-track { position: absolute; inset: 0 0 var(--judge-inset); pointer-events: none; }
 .lane-grid .judge-line { bottom: var(--judge-inset); transform: translateY(50%); }
 .note.tap { height: 12px; transform: translateY(-50%); }
-.input-zone { touch-action: none; }
+.input-zone { touch-action: none; overflow: hidden; }
+.lane-key { position: relative; }
 .note.hold.charging {
   border-color: #fff;
   background: linear-gradient(#ffa2ee, #a67aff);
   box-shadow: 0 0 18px #f86fff, inset 0 0 10px #fff9;
 }
-.note-flash {
-  top: 100%;
-  height: 12px;
-  transform: translateY(-50%);
-  animation: note-highlight 360ms ease-out both;
-}
-.note-flash.hold { height: 18px; }
-.note-flash.miss {
-  border-color: #ff557b;
-  background: #ff557b;
-  box-shadow: 0 0 18px #ff557b;
-  animation-name: note-miss-highlight;
-}
-@keyframes note-highlight {
-  0% { opacity: 1; transform: translateY(-50%) scale(1); }
-  35% { opacity: 1; transform: translateY(-50%) scale(1.22, 1.5); }
-  100% { opacity: 0; transform: translateY(-50%) scale(1.05, .7); }
-}
-@keyframes note-miss-highlight {
-  0% { opacity: 1; transform: translateY(-50%) scaleX(1); }
-  100% { opacity: 0; transform: translateY(-50%) scaleX(.25); }
-}
-.impact-track {
-  position: absolute;
-  inset: auto 0 var(--judge-inset);
-  display: grid;
-  grid-template-columns: inherit;
-  column-gap: inherit;
-  z-index: 4;
-  pointer-events: none;
-}
-.impact-lane { position: relative; }
-.note-impact {
+.lane-impact {
   --impact-color: #6cf5ff;
   position: absolute;
-  top: 0;
-  left: 12%;
-  right: 12%;
-  height: 12px;
-  transform: translateY(-50%);
-  border: 2px solid var(--impact-color);
-  border-radius: 5px;
-  background: #fff;
-  box-shadow: 0 0 16px var(--impact-color);
-  animation: note-impact ease-out both;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse, var(--impact-color), transparent 90%);
+  box-shadow: inset 0 0 12px var(--impact-color);
+  animation: note-impact-fade 360ms ease-out both;
+  pointer-events: none;
 }
-.note-impact.perfect { --impact-color: #bafcff; }
-.note-impact.good { --impact-color: #ffe28a; }
-.note-impact.miss {
-  --impact-color: #ff557b;
-  height: 5px;
-  border-width: 1px;
-  background: #ff557b;
-  box-shadow: 0 0 18px #ff557b, 0 0 34px #ff557b88;
-  animation-name: miss-impact;
-}
-.playfield[data-phase='paused'] .note-impact { animation-play-state: paused; }
+.lane-impact.perfect { --impact-color: #bafcff; }
+.lane-impact.great { --impact-color: #6cf5ff; }
+.lane-impact.good { --impact-color: #ffe28a; }
+.lane-impact.miss { --impact-color: #ff557b; }
+.playfield[data-phase='paused'] .lane-impact { animation-play-state: paused; }
 
-@keyframes note-impact {
-  0% { opacity: 1; transform: translateY(-50%) scale(.86, .8); }
-  25% { opacity: .9; transform: translateY(-50%) scale(1.12, 1.6); background: transparent; }
-  100% { opacity: 0; transform: translateY(-50%) scale(1.3, 2.8); background: transparent; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .note-impact { animation-name: note-impact-fade; }
-}
 @keyframes note-impact-fade {
   from { opacity: .65; }
   to { opacity: 0; }
-}
-@keyframes miss-impact {
-  0% { opacity: 1; transform: translateY(-50%) scaleX(.3); }
-  35% { opacity: 1; transform: translateY(-50%) scaleX(1); }
-  100% { opacity: 0; transform: translateY(-50%) scaleX(1.35); }
 }
 .session-buttons { display: flex; gap: 8px; }
 .session-buttons button { position: relative; isolation: isolate; overflow: hidden; }
