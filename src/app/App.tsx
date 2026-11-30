@@ -8,6 +8,7 @@ import type { JudgmentGrade, Lane, NoteData } from '../shared/types'
 type Runtime = NoteData & { resolved: boolean; holding: boolean; score: number }
 type SessionPhase = 'idle' | 'running' | 'paused'
 type HitEffect = { id: string; lane: Lane; atMs: number; grade: JudgmentGrade }
+type NoteFlash = { id: string; lane: Lane; atMs: number; type: NoteData['type']; grade: JudgmentGrade }
 const keyToLane: Record<string, Lane> = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3 }
 const lanes = [0, 1, 2, 3] as const
 const countdownMs = 1200
@@ -21,6 +22,7 @@ export function App() {
   const [lastJudgment, setLastJudgment] = useState<JudgmentGrade | 'READY'>('READY')
   const [held, setHeld] = useState<Record<number, boolean>>({})
   const [hits, setHits] = useState<HitEffect[]>([])
+  const [noteFlashes, setNoteFlashes] = useState<NoteFlash[]>([])
   const [buttonPulses, setButtonPulses] = useState({ primary: 0, restart: 0 })
   const startedAt = useRef(0)
   const pausedAtMs = useRef(0)
@@ -38,6 +40,7 @@ export function App() {
     startedAt.current = performance.now() + countdownMs
     pausedReleases.current.clear()
     setHits([])
+    setNoteFlashes([])
     setTime(-countdownMs); setCombo(0); setScore(0); setHeld({}); setLastJudgment('READY'); setPhase('running')
   }
   useEffect(() => {
@@ -56,6 +59,9 @@ export function App() {
           setHits((previous) => [...previous.filter((hit) => songTime - hit.atMs < hitDurationMs), {
             id: `${note.id}-miss`, lane: note.lane, atMs: songTime, grade: 'Miss',
           }])
+          setNoteFlashes((previous) => [...previous.filter((flash) => songTime - flash.atMs < hitDurationMs), {
+            id: `${note.id}-miss`, lane: note.lane, atMs: songTime, type: note.type, grade: 'Miss',
+          }])
           setCombo(0)
           setLastJudgment('Miss')
         }
@@ -71,6 +77,9 @@ export function App() {
   const showHit = (note: NoteData, action: 'down' | 'up', atMs: number, grade: JudgmentGrade) => {
     const hit = { id: `${note.id}-${action}`, lane: note.lane, atMs, grade }
     setHits((previous) => [...previous.filter((h) => atMs - h.atMs < hitDurationMs), hit])
+    setNoteFlashes((previous) => [...previous.filter((flash) => atMs - flash.atMs < hitDurationMs), {
+      id: `${note.id}-${action}`, lane: note.lane, atMs, type: note.type, grade,
+    }])
   }
 
   const judge = (lane: Lane, action: 'down' | 'up', time: number) => {
@@ -155,6 +164,7 @@ export function App() {
     return !n.resolved && n.timeMs <= time + NOTE_TRAVEL_MS && time <= visibleUntil
   }) : []
   const visibleHits = phase !== 'idle' ? hits.filter((hit) => time - hit.atMs < hitDurationMs) : []
+  const visibleNoteFlashes = phase !== 'idle' ? noteFlashes.filter((flash) => time - flash.atMs < hitDurationMs) : []
   return <main className="app-shell">
     <div className="stars" />
     <header className="topbar"><span className="logo">NEON<span>//</span>BEAT</span><span className="status">SYSTEM ONLINE · 4 LANES</span></header>
@@ -168,6 +178,9 @@ export function App() {
               const tailY = n.type === 'hold' ? noteY(time, n.endTimeMs) : headY
               return <div className={`note ${n.type}${n.holding ? ' charging' : ''}`} key={n.id} style={{ top: `${tailY}%`, height: n.type === 'hold' ? `max(8px, ${headY - tailY}%)` : undefined }} />
             })}
+            {visibleNoteFlashes.filter((flash) => flash.lane === lane).map((flash) =>
+              <div className={`note note-flash ${flash.type} ${flash.grade.toLowerCase()}`} key={flash.id} />
+            )}
           </div>
           <button className={`input-zone ${held[lane] ? 'pressed' : ''}`} tabIndex={-1}
             onPointerDown={(e) => {

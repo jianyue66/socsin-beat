@@ -75,7 +75,7 @@ it('shows a short impact in the hit lane, but not on an empty strike', () => {
   expect(host.querySelector('.note-impact')).toBeNull()
   press('d', 'KeyD')
   expect(host.querySelector('.judge-line + .impact-track > .impact-lane:first-child > .note-impact.great')).not.toBeNull()
-  expect(host.querySelector('.lane:first-child .note.tap')).toBeNull()
+  expect(host.querySelector('.lane:first-child .note.tap:not(.note-flash)')).toBeNull()
   frame(2510)
   expect(host.querySelector('.note-impact')).toBeNull()
 })
@@ -89,6 +89,7 @@ it('lights a hold while pressed and shows an impact on a timed release', () => {
   act(() => { window.dispatchEvent(new KeyboardEvent('keyup', { key: 'j', code: 'KeyJ' })) })
   expect(host.querySelector('.note.hold.charging')).toBeNull()
   expect(host.querySelector('.impact-lane:nth-child(3) .note-impact.perfect')).not.toBeNull()
+  expect(host.querySelector('.lane:nth-child(3) .note-flash.hold.perfect')).not.toBeNull()
 })
 
 it('replays button feedback on clicks and shortcuts', () => {
@@ -112,5 +113,14 @@ it('shows a red impact when an unhit note expires', () => {
   expect(host.querySelector('.note-impact.miss')).toBeNull()
   frame(2500)
   expect(host.querySelector('.impact-lane:first-child .note-impact.miss')).not.toBeNull()
-  expect(host.querySelector('.lane:first-child .note.tap')).toBeNull()
+  expect(host.querySelector('.lane:first-child .note.tap:not(.note-flash)')).toBeNull()
+  expect(host.querySelector('.lane:first-child .note-flash.tap.miss')).not.toBeNull()
+})
+
+it('shows a miss flash when a hold note expires at its tail', () => {
+  press('Enter')
+  frame(3200)
+  press('j', 'KeyJ')
+  frame(4400)
+  expect(host.querySelector('.lane:nth-child(3) .note-flash.hold.miss')).not.toBeNull()
 })
