@@ -6,6 +6,7 @@
 .note.tap { height: 12px; transform: translateY(-50%); }
 .input-zone { touch-action: none; overflow: hidden; }
 .lane-key { position: relative; }
+.combo-display{position:absolute;z-index:6;top:-42px;left:50%;display:flex;align-items:baseline;gap:9px;transform:translate(-50%,-8px);opacity:0;pointer-events:none;white-space:nowrap;text-shadow:0 0 18px currentColor;transition:opacity 180ms ease,transform 180ms ease}.combo-display.active{color:#ff63d8;opacity:1;transform:translate(-50%,0)}.combo-display strong{font-size:clamp(2rem,5vw,4rem);font-weight:900;letter-spacing:-.08em}.combo-display span{font-size:.72rem;letter-spacing:.24em;color:#aebff4}.combo-display.active strong{animation:combo-pop 220ms ease-out}.combo-display.active span{animation:combo-label-in 280ms ease-out}.combo-display.active strong,.combo-display.active span{animation-fill-mode:both}@keyframes combo-pop{0%{transform:scale(.72);opacity:.2}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}@keyframes combo-label-in{0%{transform:translateX(-8px);opacity:0}100%{transform:translateX(0);opacity:1}}
 .note.hold.charging {
   border-color: #fff;
   background: linear-gradient(#ffa2ee, #a67aff);

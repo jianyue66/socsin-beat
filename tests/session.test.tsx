@@ -124,3 +124,11 @@ it('shows a miss flash when a hold note expires at its tail', () => {
   expect(host.querySelector('.lane:nth-child(3) .input-zone > .lane-impact.miss')).not.toBeNull()
   expect(host.querySelector('.lane:nth-child(3) .note.hold')).toBeNull()
 })
+
+it('shows the combo counter above the playfield after a successful hit', () => {
+  press('Enter')
+  frame(2150)
+  press('d', 'KeyD')
+  expect(host.querySelector('.combo-display.active strong')?.textContent).toBe('1')
+  expect(host.querySelector('.combo-display.active span')?.textContent).toBe('COMBO')
+})

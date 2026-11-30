@@ -161,6 +161,7 @@ export function App() {
     <section className="game-layout">
       <aside className="side-panel"><div className="eyebrow">MUSIC UNIT 01</div><h1>月影<br /><em>幻奏</em></h1><p className="artist">ORIGINAL CIRCUIT / 128 BPM</p><div className="meter"><span style={{ width: `${Math.min(100, score / 40)}%` }} /></div><div className="score">{String(score).padStart(7, '0')}</div><div className="combo">{combo}<small> COMBO</small></div></aside>
       <div className="playfield" data-phase={phase}>
+        <div className={`combo-display ${combo > 0 ? 'active' : ''}`} aria-live="polite"><strong>{combo}</strong><span>COMBO</span></div>
         <div className="lane-grid">{lanes.map((lane) => <div className="lane" key={lane}>
           <div className="note-track" aria-hidden="true">
             {visibleNotes.filter((n) => n.lane === lane).map((n) => {
