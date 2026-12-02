@@ -181,3 +181,14 @@
   .session-buttons button { flex: 1; width: auto; padding-inline: 8px; }
   .main-menu-wrap { padding-inline: 0; }
 }
+
+/* Flow mode */
+.flow-intro { color: #8fa3d9; font-size: 14px; line-height: 1.6; margin: 0 0 18px; }
+.flow-config { display: grid; gap: 12px; margin-bottom: 18px; }
+.flow-config label { display: grid; gap: 6px; color: #8fa3d9; font-size: 13px; }
+.flow-config input {
+  background: rgba(12, 18, 38, .8); border: 1px solid rgba(120, 160, 255, .25);
+  color: #e6eeff; padding: 10px 12px; border-radius: 8px; font-size: 14px;
+}
+.flow-config input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.flow-rate { color: #7b91c9; font-size: 12px; letter-spacing: .08em; margin-top: 6px; }
