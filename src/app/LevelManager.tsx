@@ -53,7 +53,7 @@ export function LevelManager({ builtInLevels, levels, onDelete, onBack }: {
       label: `删除：${item.level.title}`,
       action: () => { setMessage(''); setPending(item) },
     }] })),
-    { label: '管理操作', buttons: [{ id: 'back', label: '返回主菜单', shortcut: 'Escape', action: onBack }] },
+    { label: '管理操作', buttons: [{ id: 'back', label: '返回关卡选择', shortcut: 'Escape', action: onBack }] },
   ]}>
     {message && <p role="status" className="level-notice">{message}</p>}
     <p className="level-notice">只有导入关卡可以删除。{!levels.length && '当前还没有导入关卡。'}</p>

@@ -41,7 +41,6 @@ function frame(at: number) {
 
 it('rebinds a lane by keyboard, rejects conflicts, and uses the saved key after reload', () => {
   press('ArrowRight')
-  press('ArrowRight')
   press('Enter')
   expect(host.querySelector('h2')?.textContent).toBe('键位设置')
   press('Enter')
@@ -69,7 +68,6 @@ it('rebinds a lane by keyboard, rejects conflicts, and uses the saved key after 
 })
 
 it('cancels a pending change with Escape and restores the defaults', () => {
-  press('ArrowRight')
   press('ArrowRight')
   press('Enter')
   press('Enter')
@@ -273,10 +271,7 @@ it('plays the selected chart and allows returning to level selection', () => {
   const click = (label: string) => {
     act(() => menuButton(label)!.click())
   }
-  click('选择关卡')
   click('虚空花火')
-  expect(menuButton('虚空花火')?.getAttribute('aria-pressed')).toBe('true')
-  act(() => host.querySelector<HTMLButtonElement>('button[aria-keyshortcuts="Escape"]')!.click())
   click('困难')
   click('开始游戏')
   expect(host.querySelector('.game-layout .eyebrow')?.textContent).toContain('困难')
@@ -286,29 +281,19 @@ it('plays the selected chart and allows returning to level selection', () => {
   expect(host.querySelector('.judgment')?.textContent).toBe('Perfect')
   press('Escape')
   act(() => host.querySelector<HTMLButtonElement>('button[aria-keyshortcuts="Q"]')?.click())
-  expect(host.querySelector('.level-preview h3')?.textContent).toBe('虚空花火')
+  expect(menuButton('虚空花火')?.getAttribute('aria-pressed')).toBe('true')
   expect(menuButton('困难')?.getAttribute('aria-pressed')).toBe('true')
 })
 
-it('navigates the main, level selection, and pause menus with the keyboard', () => {
+it('navigates both menus by arrows and activates the focused button with Enter', () => {
   expect(document.activeElement?.textContent).toBe('开始游戏')
-  expect(host.querySelector('#level-search')).toBeNull()
-  expect(host.querySelector('#level-options')).toBeNull()
-  press('ArrowDown'); press('Enter')
-  expect(host.querySelector('h2')?.textContent).toBe('选择关卡')
   press('ArrowDown')
   expect(document.activeElement).toBe(host.querySelector('#level-search'))
   for (let index = 0; index < 3; index++) press('ArrowDown')
   expect(document.activeElement).toBe(menuButton('虚空花火'))
   expect(menuButton('月影幻奏')?.getAttribute('aria-pressed')).toBe('true')
   press('Enter')
-  expect(host.querySelector('h2')?.textContent).toBe('选择关卡')
-  expect(document.activeElement).toBe(menuButton('虚空花火'))
-  expect(menuButton('虚空花火')?.getAttribute('aria-pressed')).toBe('true')
-  press('Escape')
-  expect(host.querySelector('h2')?.textContent).toBe('主菜单')
-  expect(document.activeElement).toBe(menuButton('选择关卡'))
-  press('ArrowUp'); press('ArrowUp'); press('ArrowUp')
+  press('ArrowDown')
   press('ArrowLeft')
   expect(document.activeElement?.textContent).toBe('困难')
   press('Enter')
@@ -332,17 +317,13 @@ it('navigates the main, level selection, and pause menus with the keyboard', () 
   press('ArrowUp')
   expect(document.activeElement?.textContent).toContain('返回主菜单')
   press('Enter')
-  expect(host.querySelector('.level-preview h3')?.textContent).toBe('虚空花火')
+  expect(menuButton('虚空花火')?.getAttribute('aria-pressed')).toBe('true')
   expect(menuButton('困难')?.getAttribute('aria-pressed')).toBe('true')
   expect(document.activeElement?.textContent).toBe('开始游戏')
 })
 
 function menuButton(label: string) {
   return [...host.querySelectorAll('button')].find((button) => (button.querySelector('.level-option-title') ?? button).textContent === label)
-}
-
-function openLevelPicker() {
-  act(() => menuButton('选择关卡')!.click())
 }
 
 function searchLevels(query: string) {
@@ -381,20 +362,16 @@ function importedMidiFile() {
   return new File([bytes], '外部曲目.mid')
 }
 
-it('imports a MIDI from the main menu and persists it until deletion is confirmed', async () => {
+it('imports a MIDI from the selection menu and persists it until deletion is confirmed', async () => {
   const input = host.querySelector<HTMLInputElement>('input[type="file"]')!
   const open = vi.spyOn(input, 'click')
-  press('ArrowRight'); press('ArrowRight'); press('ArrowRight'); press('Enter')
+  press('ArrowRight'); press('ArrowRight'); press('Enter')
   expect(open).toHaveBeenCalledOnce()
-  openLevelPicker()
   searchLevels('内置')
-  press('Escape')
   await chooseMidi(importedMidiFile())
-  expect(host.querySelector('.level-notice[role="status"]')?.textContent).toContain('已导入')
-  openLevelPicker()
   expect(menuButton('外部曲目')?.getAttribute('aria-pressed')).toBe('true')
+  expect(host.querySelector('.level-notice[role="status"]')?.textContent).toContain('已导入')
   expect(host.querySelectorAll('#level-options li')).toHaveLength(4)
-  press('Escape')
   act(() => menuButton('开始游戏')!.click())
   expect(host.querySelector('.playfield')?.getAttribute('data-phase')).toBe('running')
   expect(host.querySelector('.track-title h1')?.textContent).toBe('外部曲目')
@@ -408,14 +385,12 @@ it('imports a MIDI from the main menu and persists it until deletion is confirme
   act(() => root.unmount())
   root = createRoot(host)
   act(() => root.render(<App />))
-  openLevelPicker()
   searchLevels('外部曲目 导入')
   expect(host.querySelectorAll('#level-options li')).toHaveLength(1)
   press('ArrowDown')
   expect(document.activeElement).toBe(menuButton('外部曲目'))
   press('Enter')
-  expect(host.querySelector('.level-preview h3')?.textContent).toBe('外部曲目')
-  press('Escape')
+  expect(menuButton('外部曲目')?.getAttribute('aria-pressed')).toBe('true')
   act(() => menuButton('关卡管理')!.click())
   expect(host.querySelector('h2')?.textContent).toBe('关卡管理')
   const builtIn = menuButton('月影幻奏（不可删除）')!
@@ -438,21 +413,18 @@ it('imports a MIDI from the main menu and persists it until deletion is confirme
   expect(host.querySelector('[role="status"]')?.textContent).toContain('已删除')
   expect(menuButton('月影幻奏（不可删除）')).toBeDefined()
   press('Enter')
-  openLevelPicker()
   expect(menuButton('外部曲目')).toBeUndefined()
   expect(menuButton('月影幻奏')?.getAttribute('aria-pressed')).toBe('true')
 
   act(() => root.unmount())
   root = createRoot(host)
   act(() => root.render(<App />))
-  openLevelPicker()
   expect(menuButton('外部曲目')).toBeUndefined()
 })
 
 it('reports an invalid import without changing the selection', async () => {
   await chooseMidi(new File(['invalid'], '错误.mid'))
   expect(host.querySelector('[role="alert"]')).not.toBeNull()
-  openLevelPicker()
   expect(menuButton('错误')).toBeUndefined()
   expect(menuButton('月影幻奏')?.getAttribute('aria-pressed')).toBe('true')
 })
@@ -461,7 +433,6 @@ it('does not change the library if the browser refuses to save', async () => {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Quota exceeded', 'QuotaExceededError') })
   await chooseMidi(importedMidiFile())
   expect(host.querySelector('[role="alert"]')?.textContent).toContain('无法保存关卡')
-  openLevelPicker()
   expect(menuButton('外部曲目')).toBeUndefined()
   expect(menuButton('月影幻奏')?.getAttribute('aria-pressed')).toBe('true')
 })
@@ -510,14 +481,12 @@ it('previews the focused level and difficulty without changing the confirmed sel
   expect(info()).toContain('128 BPM')
   expect(info()).toContain('0:30')
   expect(info()).toContain('短音符22长音符8')
-  openLevelPicker()
   act(() => menuButton('朱月軌道')!.focus())
   expect(info()).toContain('朱月軌道')
   expect(info()).toContain('142 BPM')
   expect(info()).toContain('预览 · 普通')
   press('Enter')
   expect(info()).toContain('已选 · 普通')
-  press('Escape')
   act(() => menuButton('困难')!.focus())
   expect(info()).toContain('预览 · 困难')
   act(() => menuButton('普通')!.focus())
@@ -525,7 +494,6 @@ it('previews the focused level and difficulty without changing the confirmed sel
 })
 
 it('filters the unified list by keywords without changing the confirmed level', () => {
-  openLevelPicker()
   const input = searchLevels('  ｃｒｉｍｓｏｎ  内置  ')
   expect(host.querySelectorAll('#level-options li')).toHaveLength(1)
   expect(menuButton('朱月軌道')).toBeDefined()
@@ -533,19 +501,13 @@ it('filters the unified list by keywords without changing the confirmed level', 
   press('ArrowRight')
   expect(document.activeElement).toBe(input)
   press('ArrowDown'); press('Enter')
-  expect(host.querySelector('.level-preview h3')?.textContent).toBe('朱月軌道')
-  expect(input.value).toBe('  ｃｒｉｍｓｏｎ  内置  ')
   expect(menuButton('朱月軌道')?.getAttribute('aria-pressed')).toBe('true')
   searchLevels('不存在的关卡')
   expect(host.querySelectorAll('#level-options li')).toHaveLength(0)
   expect(host.querySelector('.level-search-count')?.textContent).toContain('没有匹配')
   expect(host.querySelector('.level-preview h3')?.textContent).toBe('朱月軌道')
   press('ArrowDown')
-  expect(document.activeElement?.textContent).toContain('返回主菜单')
-  press('Escape')
-  expect(document.activeElement).toBe(menuButton('选择关卡'))
-  openLevelPicker()
-  expect(host.querySelector<HTMLInputElement>('#level-search')?.value).toBe('不存在的关卡')
+  expect(document.activeElement).toBe(menuButton('简单'))
   searchLevels('')
   expect(host.querySelectorAll('#level-options li')).toHaveLength(3)
   expect(menuButton('朱月軌道')?.getAttribute('aria-pressed')).toBe('true')

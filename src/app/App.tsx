@@ -10,12 +10,11 @@ import { SessionMenu } from './SessionMenu'
 import { KeySettings } from './KeySettings'
 import { LevelManager } from './LevelManager'
 import { LevelPicker } from './LevelPicker'
-import { FlowMode } from './FlowMode'
 import { createImportedLevel, loadImportedLevels, readMidiFile, saveImportedLevels } from '../shared/importedLevels'
 import { keyLabel, loadBindings } from '../input/keyBindings'
 
 type Runtime = NoteData & { resolved: boolean; finalGrade?: JudgmentGrade; hold?: { pressedAtMs: number; grade: JudgmentGrade; fullScore: number }; invalidUntilMs?: number }
-type SessionPhase = 'idle' | 'levels' | 'loading' | 'running' | 'paused' | 'result' | 'settings' | 'manage' | 'flow'
+type SessionPhase = 'idle' | 'loading' | 'running' | 'paused' | 'result' | 'settings' | 'manage'
 type GameTransport = Omit<SongTransport, 'start' | 'resume'> & {
   start: (...args: Parameters<SongTransport['start']>) => void | Promise<void>
   resume: () => void | Promise<void>
@@ -52,7 +51,6 @@ function invalidateHold(note: Runtime, timeMs: number) {
 
 export function App({ createTransport = createMidiTransport }: { createTransport?: () => GameTransport }) {
   const [phase, setPhase] = useState<SessionPhase>('idle')
-  const [homeFocus, setHomeFocus] = useState('start')
   const [bindings, setBindings] = useState(loadBindings)
   const [selectedSong, setSelectedSong] = useState(levelCatalog[0].id)
   const [levelQuery, setLevelQuery] = useState('')
@@ -273,26 +271,10 @@ export function App({ createTransport = createMidiTransport }: { createTransport
     resuming.current = false
     transport.current?.stop()
     setAudioError('')
-    setHomeFocus('start')
     setHeld({}); setCombo(0); setPhase('idle')
   }
 
-  const closeLevelPicker = () => {
-    setPreview(null)
-    setHomeFocus('levels')
-    setPhase('idle')
-  }
-
   useEffect(() => {
-    if (phase === 'levels') {
-      const back = (event: KeyboardEvent) => {
-        if (event.key !== 'Escape' || event.repeat || event.defaultPrevented || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return
-        event.preventDefault()
-        closeLevelPicker()
-      }
-      window.addEventListener('keydown', back)
-      return () => window.removeEventListener('keydown', back)
-    }
     if (phase === 'loading') {
       const cancel = (event: KeyboardEvent) => {
         if (event.key === 'Escape' && !event.repeat) returnToSelection()
@@ -404,7 +386,9 @@ export function App({ createTransport = createMidiTransport }: { createTransport
         </button>
       </div>
     </footer>}
-    {phase === 'idle' && <div className="main-menu-wrap level-selection"><SessionMenu defaultButtonId={homeFocus} rows={[
+    {phase === 'idle' && <div className="main-menu-wrap level-selection"><SessionMenu defaultButtonId="start" childrenBottom={<LevelPicker levels={levels.map((item, index) => ({ ...item, source: index < levelCatalog.length ? '内置' : '导入' }))}
+      selectedId={selectedSong} query={levelQuery} onQuery={setLevelQuery} onSelect={setSelectedSong}
+      onPreview={(id) => setPreview(id ? { song: id } : null)} />} rows={[
       { label: '选择难度', buttons: difficulties.map((id) => ({ id, label: difficultyLabels[id], selected: id === difficulty, action: () => setDifficulty(id), onFocusChange: (focused) => setPreview(focused ? { difficulty: id } : null) })) },
       { label: '选择游玩轨道（至少一条）', buttons: lanes.map((lane) => ({
         id: `play-lane-${lane}`,
@@ -417,14 +401,12 @@ export function App({ createTransport = createMidiTransport }: { createTransport
       })) },
       { label: '游玩', buttons: [
         { id: 'start', label: '开始游戏', action: start, unavailable: importing || !playableNotes.length },
-        { id: 'flow', label: '心流模式', unavailable: importing, action: () => setPhase('flow') },
         { id: 'settings', label: '设置', unavailable: importing, action: () => { setPreview(null); setPhase('settings') } },
         { id: 'import', label: '导入 MIDI', unavailable: importing, action: () => midiInput.current?.click() },
         { id: 'manage', label: '关卡管理', unavailable: importing, action: () => {
           setPreview(null); setImportMessage(''); setImportError(''); setPhase('manage')
         } },
       ] },
-      { label: '曲库', buttons: [{ id: 'levels', label: '选择关卡', unavailable: importing, action: () => { setPreview(null); setPhase('levels') } }] },
     ]}>
       {audioError && <p role="alert">{audioError}</p>}
       <input ref={midiInput} type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden aria-label="选择 MIDI 文件" onChange={importMidi} />
@@ -432,13 +414,6 @@ export function App({ createTransport = createMidiTransport }: { createTransport
       {importError && <p className="level-notice" role="alert">{importError}</p>}
       {!playableNotes.length && <p className="level-notice">当前选中的轨道没有音符，请更换轨道或难度。</p>}
       <LevelPreview level={previewLevel} difficulty={previewDifficulty} selectedLanes={selectedLanes} confirmed={previewLevel === level && previewDifficulty === difficulty} />
-    </SessionMenu></div>}
-    {phase === 'levels' && <div className="main-menu-wrap level-selection"><SessionMenu title="选择关卡" rows={[
-      { label: '返回', buttons: [{ id: 'back', label: '返回主菜单', shortcut: 'Escape', action: closeLevelPicker }] },
-    ]} childrenBottom={<LevelPicker levels={levels.map((item, index) => ({ ...item, source: index < levelCatalog.length ? '内置' : '导入' }))}
-      selectedId={selectedSong} query={levelQuery} onQuery={setLevelQuery} onSelect={setSelectedSong}
-      onPreview={(id) => setPreview(id ? { song: id } : null)} />}>
-      <LevelPreview level={previewLevel} difficulty={previewDifficulty} selectedLanes={selectedLanes} confirmed={previewLevel === level} />
     </SessionMenu></div>}
     {phase === 'manage' && <div className="main-menu-wrap"><LevelManager builtInLevels={levelCatalog} levels={importedLevels} onDelete={deleteImportedLevel} onBack={returnToSelection} /></div>}
     {phase === 'settings' && <div className="main-menu-wrap"><KeySettings bindings={bindings} onChange={setBindings} onBack={returnToSelection} /></div>}
@@ -452,7 +427,6 @@ export function App({ createTransport = createMidiTransport }: { createTransport
     {phase === 'loading' && <div className="main-menu-wrap"><SessionMenu title="准备 MIDI 音乐" rows={[
       { label: '加载操作', buttons: [{ id: 'cancel', label: '取消', shortcut: 'Escape', action: returnToSelection }] },
     ]}><p role="status">正在合成 {level.title}…</p></SessionMenu></div>}
-    {phase === 'flow' && <FlowMode exit={returnToSelection} bindings={bindings} difficulty={difficulty} />}
     {phase === 'result' && <div className="main-menu-wrap"><SessionMenu title="本局统计" rows={[
       { label: '结算操作', buttons: [
         { id: 'retry', label: '再玩一次', shortcut: 'R', action: start },

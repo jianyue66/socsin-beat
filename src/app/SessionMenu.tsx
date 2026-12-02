@@ -29,6 +29,22 @@ export function SessionMenu({ paused = false, title, rows, children, childrenBot
       if (row < 0) return
       const col = groups[row].findIndex((button) => button === document.activeElement)
       if (groups[row][col].hasAttribute('data-menu-search') && event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+      if (!groups[row][col].hasAttribute('data-menu-search') && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        // The selection controls and the play controls act like adjacent tabs.
+        // From either edge, horizontal navigation can also reach the search box.
+        const isChoice = row === 0 || row === 1
+        const isSearch = groups[row][col].hasAttribute('data-menu-search')
+        const searchRow = groups.findIndex((group) => group.some((element) => element.hasAttribute('data-menu-search')))
+        const targetRow = isChoice && event.key === 'ArrowRight' && col === groups[row].length - 1 ? 2
+          : row === 1 && event.key === 'ArrowLeft' && col === 0 ? searchRow
+          : isSearch && event.key === 'ArrowLeft' ? 0
+          : -1
+        if (targetRow >= 0 && targetRow !== row && groups[targetRow]?.length) {
+          event.preventDefault()
+          groups[targetRow][Math.min(col, groups[targetRow].length - 1)].focus()
+          return
+        }
+      }
       if (event.key === 'Enter') {
         event.preventDefault()
         if (!event.repeat) groups[row][col].click()
@@ -53,7 +69,7 @@ export function SessionMenu({ paused = false, title, rows, children, childrenBot
     {children}
     {rows.map((row, index) => <div className="menu-group" key={row.label}>
       <div className="menu-label" id={`menu-row-${index}`}>{row.label}</div>
-      <div className="menu-row" data-menu-row role="group" aria-labelledby={`menu-row-${index}`}>
+      <div className="menu-row" data-menu-row data-menu-section={index} role="group" aria-labelledby={`menu-row-${index}`}>
         {row.buttons.map((button, column) => <button key={button.id} type="button" onClick={button.unavailable ? undefined : button.action}
           onFocus={() => button.onFocusChange?.(true)} onBlur={() => button.onFocusChange?.(false)}
           data-default={(defaultButtonId ? button.id === defaultButtonId : index === rows.length - 1 && column === 0) ? '' : undefined}
