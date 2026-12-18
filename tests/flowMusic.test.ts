@@ -6,6 +6,13 @@ import { flowPlan, flowReply } from './flowFixture'
 
 const local = { baseUrl: '', apiKey: '', model: '' }
 const remote = { baseUrl: 'https://example.com/v1', apiKey: 'key', model: 'model' }
+
+it('uses a single slash when the service is hosted at the domain root', async () => {
+  const fetch = vi.fn(async () => flowReply(flowPlan()))
+  vi.stubGlobal('fetch', fetch)
+  await prepareFlowBatch('easy', [0], 0, .5, null, [], { ...remote, baseUrl: 'https://example.com/' }, new AbortController().signal)
+  expect(fetch).toHaveBeenCalledWith('https://example.com/chat/completions', expect.anything())
+})
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
 
 it('round-trips playable LLM MIDI and adapts chart density without overlapping holds', async () => {

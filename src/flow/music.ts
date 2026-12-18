@@ -72,8 +72,8 @@ async function requestPlan(config: FlowConfig, context: object, signal: AbortSig
   try {
     url = new URL(config.baseUrl.trim())
     if (url.protocol !== 'https:' || url.username || url.password || url.hash) return null
-    url.pathname = url.pathname.replace(/\/+$/, '')
-    if (!url.pathname.endsWith('/chat/completions')) url.pathname += '/chat/completions'
+    const path = url.pathname.replace(/\/+$/, '')
+    url.pathname = path.endsWith('/chat/completions') ? path : `${path}/chat/completions`
   } catch {
     return null
   }

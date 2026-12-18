@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest'
 import { writeMidi } from 'midi-file'
-import { importLevel, loadImportedLevels, removeImportedLevel } from '../src/shared/importedLevels'
+import { importLevel, loadImportedLevels, removeImportedLevel, storageKey } from '../src/shared/importedLevels'
 
 const midi = Uint8Array.from(writeMidi({
   header: { format: 0, numTracks: 1, ticksPerBeat: 480 },
@@ -13,6 +13,22 @@ const midi = Uint8Array.from(writeMidi({
 }))
 
 beforeEach(() => localStorage.clear())
+
+it('never replaces an unreadable library with a new import', async () => {
+  localStorage.setItem(storageKey, '{')
+  expect(loadImportedLevels()).toEqual([])
+  await expect(importLevel('B.mid', midi)).rejects.toThrow()
+  expect(localStorage.getItem(storageKey)).toBe('{')
+})
+
+it('preserves unreadable records when deleting a readable neighbour', async () => {
+  const { item } = await importLevel('A.mid', midi)
+  const stored = JSON.stringify([item.record, { ...item.record, id: 'imported-2', encoded: '?' }])
+  localStorage.setItem(storageKey, stored)
+  expect(loadImportedLevels()).toHaveLength(1)
+  await expect(removeImportedLevel(item.record.id)).rejects.toThrow()
+  expect(localStorage.getItem(storageKey)).toBe(stored)
+})
 
 it('preserves both imports and does not resurrect deleted records', async () => {
   const [a, b] = await Promise.all([importLevel('A.mid', midi), importLevel('B.mid', midi)])

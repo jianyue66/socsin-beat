@@ -223,8 +223,8 @@ export function readImportedMidi(bytes: Uint8Array, songId: string) {
     for (const [index, note] of candidates.entries()) {
       const preferred = note.pitch % 4
       let lane = preferred
-      for (let attempt = 0; attempt < 4 && note.startMs <= laneEnds[lane]; attempt++) lane = (preferred + attempt + 1) % 4 as Lane
-      if (note.startMs <= laneEnds[lane]) continue
+      for (let attempt = 0; attempt < 4 && note.startMs < laneEnds[lane]; attempt++) lane = (preferred + attempt + 1) % 4 as Lane
+      if (note.startMs < laneEnds[lane]) continue
       const hold = note.endMs - note.startMs >= Math.max(120, Math.round(60_000 / bpm / 2))
       const endTimeMs = Math.min(note.endMs, musicEndMs)
       laneEnds[lane] = endTimeMs

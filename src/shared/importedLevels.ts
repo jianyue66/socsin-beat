@@ -14,13 +14,17 @@ function toLevel(record: StoredMidi, bytes: Uint8Array) {
 export type ImportedLevel = { record: StoredMidi; level: ReturnType<typeof toLevel> }
 
 export function loadImportedLevels(): ImportedLevel[] {
+  return readImportedLevels(false)
+}
+
+function readImportedLevels(forWrite: boolean): ImportedLevel[] {
   try {
     const raw = localStorage.getItem(storageKey)
-    if (!raw) return []
+    if (raw === null) return []
     const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
+    if (!Array.isArray(parsed)) throw new Error('Invalid library')
     const seen = new Set<string>()
-    return parsed.flatMap((item) => {
+    const levels = parsed.flatMap((item) => {
       if (!item || typeof item.id !== 'string' || !/^imported-[1-9]\d*$/.test(item.id) || seen.has(item.id) ||
           typeof item.title !== 'string' || !item.title.trim() || item.title.length > 80 ||
           typeof item.encoded !== 'string' || item.encoded.length > maxEncodedLength) return []
@@ -32,7 +36,12 @@ export function loadImportedLevels(): ImportedLevel[] {
         return [{ record, level }]
       } catch { return [] }
     })
-  } catch { return [] }
+    if (forWrite && levels.length !== parsed.length) throw new Error('Incomplete library')
+    return levels
+  } catch {
+    if (forWrite) throw new Error('无法完整读取已导入的关卡，本次更改未保存。')
+    return []
+  }
 }
 
 function createImportedLevelWithId(name: string, bytes: Uint8Array, id: string): ImportedLevel {
@@ -68,7 +77,7 @@ function writeRecords(records: StoredMidi[]) {
 
 export async function importLevel(name: string, bytes: Uint8Array): Promise<{ item: ImportedLevel; items: ImportedLevel[] }> {
   return withStorageLock(() => {
-    const items = loadImportedLevels()
+    const items = readImportedLevels(true)
     if (items.length >= maxImportedLevels) throw new Error(`最多只能导入 ${maxImportedLevels} 个关卡。`)
     let nextId = Number(localStorage.getItem(nextIdKey))
     if (!Number.isSafeInteger(nextId) || nextId < 1) nextId = 1
@@ -84,7 +93,7 @@ export async function importLevel(name: string, bytes: Uint8Array): Promise<{ it
 
 export async function removeImportedLevel(id: string): Promise<ImportedLevel[]> {
   return withStorageLock(() => {
-    const items = loadImportedLevels()
+    const items = readImportedLevels(true)
     const next = items.filter(({ record }) => record.id !== id)
     if (next.length !== items.length) writeRecords(next.map(({ record }) => record))
     return next

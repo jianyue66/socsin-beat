@@ -37,6 +37,17 @@ it('accepts adjacent chart notes on one lane in both MIDI readers', () => {
   expect(imported.charts.easy.notes).toEqual(bundled.charts.easy.notes)
 })
 
+it('keeps the second four-note chord when all four lanes end on its downbeat', () => {
+  const chord: [number, number, number][] = [60, 61, 62, 63].flatMap((pitch) => [
+    [0, 480, pitch] as [number, number, number], [480, 960, pitch] as [number, number, number],
+  ])
+  const bytes = Uint8Array.from(writeMidi({ header: { format: 0, ticksPerBeat: 480, numTracks: 1 }, tracks: [noteTrack('Piano', chord, 0)] }))
+  const notes = readImportedMidi(bytes, 'chords').charts.hard.notes
+  expect(notes.map(({ timeMs, lane }) => [timeMs, lane])).toEqual([
+    [0, 0], [0, 1], [0, 2], [0, 3], [500, 0], [500, 1], [500, 2], [500, 3],
+  ])
+})
+
 it('rejects real chart overlap while preserving authored chart semantics', () => {
   const bytes = midi([[0, 240, 60], [120, 360, 60]])
   expect(() => readSongMidi(bytes, 'overlap')).toThrow(/Overlapping (MIDI note|chart notes)/)
