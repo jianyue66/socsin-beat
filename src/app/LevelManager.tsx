@@ -6,34 +6,38 @@ import { SessionMenu } from './SessionMenu'
 export function LevelManager({ builtInLevels, levels, onDelete, onBack }: {
   builtInLevels: readonly Pick<LevelDefinition, 'id' | 'title'>[]
   levels: ImportedLevel[]
-  onDelete: (id: string) => void
+  onDelete: (id: string) => Promise<void>
   onBack: () => void
 }) {
   const [pending, setPending] = useState<ImportedLevel | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [deleting, setDeleting] = useState(false)
   const cancel = () => { setPending(null); setError('') }
 
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.repeat || event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return
       event.preventDefault()
+      if (deleting) return
       if (pending) cancel()
       else onBack()
     }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
-  }, [pending, onBack])
+  }, [pending, onBack, deleting])
 
   if (pending) return <SessionMenu key="confirm" title="确认删除关卡" defaultButtonId="cancel" rows={[
     { label: '删除操作', buttons: [
-      { id: 'cancel', label: '取消', shortcut: 'Escape', action: cancel },
-      { id: 'delete', label: '确认删除', action: () => {
+      { id: 'cancel', label: '取消', shortcut: 'Escape', action: cancel, unavailable: deleting },
+      { id: 'delete', label: '确认删除', unavailable: deleting, action: async () => {
+        setDeleting(true)
         try {
-          onDelete(pending.record.id)
+          await onDelete(pending.record.id)
           setMessage(`已删除「${pending.level.title}」。`)
           setPending(null)
         } catch (cause) { setError((cause as Error).message) }
+        finally { setDeleting(false) }
       } },
     ] },
   ]}>

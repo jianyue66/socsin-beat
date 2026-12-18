@@ -103,20 +103,34 @@ function mixTone(samples: Float32Array, start: number, length: number, wave: Flo
   }
 }
 
+function renderLengthSamples(notes: MusicNote[], durationMs: number): number {
+  let length = Math.max(0, durationMs) * sampleRate / 1000
+  for (const note of notes) {
+    if (note.velocity <= 0) continue
+    const start = Math.max(0, Math.round(note.startMs * sampleRate / 1000))
+    if (note.channel === 9) {
+      length = Math.max(length, start + Math.ceil(drumPatch(note.pitch).length * sampleRate))
+      continue
+    }
+    const patch = patches[Math.floor(note.program / 8)] ?? patches[0]
+    const noteLength = Math.max(.009 * sampleRate, Math.round(note.endMs * sampleRate / 1000) - start)
+    length = Math.max(length, start + noteLength + Math.round(patch.release * sampleRate))
+  }
+  return Math.ceil(length)
+}
+
+/** Return the offline buffer length, rounded up to a whole millisecond. */
+export function renderDurationMs(notes: MusicNote[], durationMs = 0): number {
+  return Math.ceil(renderLengthSamples(notes, durationMs) * 1000 / sampleRate)
+}
+
 export async function renderSong(notes: MusicNote[], durationMs: number): Promise<AudioBuffer> {
   const Constructor = globalThis.OfflineAudioContext ??
     (globalThis as typeof globalThis & { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext
   if (!Constructor) throw new Error('MIDI playback requires a browser with Web Audio (OfflineAudioContext).')
 
-  let duration = durationMs / 1000
-  for (const note of notes) {
-    if (note.velocity <= 0) continue
-    const tail = note.channel === 9
-      ? Math.max(0, note.startMs) / 1000 + drumPatch(note.pitch).length
-      : Math.max(0, note.endMs, note.startMs + 9) / 1000 + (patches[Math.floor(note.program / 8)] ?? patches[0]).release
-    duration = Math.max(duration, tail)
-  }
-  const context = new Constructor(1, Math.max(1, Math.ceil(duration * sampleRate)), sampleRate)
+  const durationMsWithTails = renderDurationMs(notes, durationMs)
+  const context = new Constructor(1, Math.max(1, Math.ceil(durationMsWithTails * sampleRate / 1000)), sampleRate)
   const waves = new Map<number, Float32Array>()
   const drums = new Map<number, Float32Array>()
   // Batch events into four melodic stems plus drums. Hundreds of one-shot

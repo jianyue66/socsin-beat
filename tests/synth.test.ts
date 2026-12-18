@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { MusicNote } from '../src/audio/midi'
-import { renderSong } from '../src/audio/synth'
+import { renderDurationMs, renderSong } from '../src/audio/synth'
 
 class MonoBuffer {
   private samples: Float32Array
@@ -65,4 +65,14 @@ it('normalizes a dense mix without clipping', async () => {
   const buffer = await renderSong(Array.from({ length: 32 }, () => note), 500)
   const peak = buffer.getChannelData(0).reduce((max, sample) => Math.max(max, Math.abs(sample)), 0)
   expect(peak).toBeCloseTo(.92, 5)
+})
+
+it('shares the rendered tail duration with callers', () => {
+  expect(renderDurationMs([note], 0)).toBe(290)
+  expect(renderDurationMs([note], 500)).toBe(500)
+})
+
+it('uses the same rounded duration for the offline buffer', async () => {
+  const samples = (await renderSong([note], 0)).getChannelData(0)
+  expect(samples).toHaveLength(renderDurationMs([note]) * 32)
 })

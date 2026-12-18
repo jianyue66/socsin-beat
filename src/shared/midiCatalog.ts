@@ -12,6 +12,6 @@ export const levelCatalog = draftLevels.map(({ id, title, subtitle }, index) => 
   return { id, title, subtitle, ...readSongMidi(bytes, id) }
 })
 
-export function sessionEndMs(musicEndMs: number, chartEndMs: number) {
-  return Math.max(musicEndMs + 180, chartEndMs + 1200)
+export function sessionEndMs(musicEndMs: number, chartEndMs: number, renderedMusicEndMs = musicEndMs) {
+  return Math.max(renderedMusicEndMs + 180, chartEndMs + 1200)
 }

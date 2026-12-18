@@ -19,6 +19,7 @@ for (const [index, level] of levelCatalog.entries()) {
   const tick = (ms: number) => Math.round(ms * ppq / beat)
   const track = (name: string, channel: number, program: number, notes: Note[]): MidiEvent[] => {
     const events: MidiEvent[] = [{ deltaTime: 0, type: 'trackName', text: name }, { deltaTime: 0, type: 'programChange', channel, program }]
+    if (name.startsWith('CHART_')) events.push({ deltaTime: 0, type: 'controller', channel, controllerType: 7, value: 0 })
     const queue = notes.flatMap(([start, end, noteNumber, velocity]) => [
       { time: tick(start), type: 'noteOn' as const, noteNumber, velocity },
       { time: tick(end), type: 'noteOff' as const, noteNumber, velocity: 0 },

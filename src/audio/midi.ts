@@ -25,7 +25,7 @@ export function readSongMidi(bytes: Uint8Array, songId: string) {
     let tick = 0
     const trackName = events.find((event) => event.type === 'trackName')?.text ?? ''
     const notes: TrackNote[] = []
-    const pending = new Map<number, Omit<TrackNote, 'end'>>()
+    const pending = new Map<number, Array<Omit<TrackNote, 'end'>>>()
     const programs = new Array<number>(16).fill(0)
     for (const event of events) {
       tick += event.deltaTime
@@ -37,13 +37,16 @@ export function readSongMidi(bytes: Uint8Array, songId: string) {
       if (event.type !== 'noteOn' && event.type !== 'noteOff') continue
       const key = event.channel * 128 + event.noteNumber
       if (event.type === 'noteOn' && event.velocity > 0) {
-        if (pending.has(key)) throw new Error(`Overlapping MIDI note in ${trackName}`)
-        pending.set(key, { start: tick, pitch: event.noteNumber, channel: event.channel, program: programs[event.channel], velocity: event.velocity })
+        const queue = pending.get(key) ?? []
+        queue.push({ start: tick, pitch: event.noteNumber, channel: event.channel, program: programs[event.channel], velocity: event.velocity })
+        pending.set(key, queue)
       } else {
-        const start = pending.get(key)
+        const queue = pending.get(key) ?? []
+        const start = queue.shift()
         if (!start || start.start >= tick) throw new Error(`Invalid MIDI note ending in ${trackName}`)
         notes.push({ ...start, end: tick })
-        pending.delete(key)
+        if (queue.length) pending.set(key, queue)
+        else pending.delete(key)
       }
     }
     if (pending.size) throw new Error(`Unclosed MIDI notes in ${trackName}`)
@@ -76,21 +79,22 @@ export function readSongMidi(bytes: Uint8Array, songId: string) {
       if (note.pitch < 60 || note.pitch > 63) throw new Error('Expected chart pitches 60–63')
       const lane = (note.pitch - 60) as Lane
       const timeMs = toMs(note.start)
-      if (timeMs <= laneEnds[lane]) throw new Error('Overlapping chart notes')
+      // Compare source ticks, not rounded milliseconds.  Notes that end exactly
+      // where the next note starts are adjacent, even when both map to one ms.
+      if (note.start < laneEnds[lane]) throw new Error('Overlapping chart notes')
       const id = `n${index + 1}`
+      laneEnds[lane] = note.end
       if (note.end - note.start < ppq) {
-        laneEnds[lane] = timeMs
         return { id, lane, timeMs, type: 'tap' }
       }
       const endTimeMs = toMs(note.end)
-      laneEnds[lane] = endTimeMs
       return { id, lane, timeMs, endTimeMs, type: 'hold' }
     })
     return parseChart({ id: `${songId}-${difficulty}`, songId, schemaVersion: 1, difficulty, bpm, lanes: 4, offsetMs: 0, notes })
   }
   const playback: MusicNote[] = music.sort((a, b) => a.start - b.start).map(({ start, end, ...note }) => ({ ...note, startMs: toMs(start), endMs: toMs(end) })).filter((note) => note.endMs > note.startMs)
   if (!playback.length) throw new Error('Missing music tracks')
-  return { bpm, music: playback, musicEndMs: playback.reduce((end, note) => Math.max(end, note.endMs), 0), charts: { easy: chart('easy'), normal: chart('normal'), hard: chart('hard') } }
+  return { bpm, tempos, music: playback, musicEndMs: playback.reduce((end, note) => Math.max(end, note.endMs), 0), charts: { easy: chart('easy'), normal: chart('normal'), hard: chart('hard') } }
 }
 
 /*
@@ -199,9 +203,9 @@ export function readImportedMidi(bytes: Uint8Array, songId: string) {
         if (note.pitch < 60 || note.pitch > 63) throw new Error('Expected chart pitches 60–63')
         const lane = note.pitch - 60 as Lane
         const timeMs = toMs(note.start)
-        if (timeMs <= laneEnds[lane]) throw new Error('Overlapping chart notes')
+        if (note.start < laneEnds[lane]) throw new Error('Overlapping chart notes')
         const endTimeMs = toMs(note.end)
-        laneEnds[lane] = endTimeMs
+        laneEnds[lane] = note.end
         // Match the bundled parser: a hold is one PPQ or longer.  Do not use
         // a wall-clock threshold here; authored files intentionally encode
         // their chart semantics in ticks.
@@ -231,5 +235,5 @@ export function readImportedMidi(bytes: Uint8Array, songId: string) {
     if (!notes.length) throw new Error('Unable to generate playable charts')
     return parseChart({ id: `${songId}-${difficulty}`, songId, schemaVersion: 1, difficulty, bpm, lanes: 4, offsetMs: 0, notes })
   }
-  return { bpm, music: playback, musicEndMs, charts: { easy: makeChart('easy'), normal: makeChart('normal'), hard: makeChart('hard') } }
+  return { bpm, tempos, music: playback, musicEndMs, charts: { easy: makeChart('easy'), normal: makeChart('normal'), hard: makeChart('hard') } }
 }

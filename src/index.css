@@ -121,19 +121,22 @@
 .level-option-title { min-width: 0; }
 .level-option-source { flex-shrink: 0; padding: 2px 7px; border-radius: 4px; background: #101a35; color: #b9f5ff; font-size: .75rem; }
 .level-preview-heading, .side-panel h1 { overflow-wrap: anywhere; }
-.game-layout { display: flex; justify-content: center; align-items: center; height: calc(100dvh - 150px); }
+.game-layout { display: flex; justify-content: center; align-items: center; height: calc(100dvh - 150px); gap: clamp(20px, 5vw, 80px); }
 .play-column { width: min(100%, 520px); display: flex; flex-direction: column; align-items: center; }
-.side-panel { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.side-panel { flex: 0 1 240px; width: min(240px, 28vw); display: flex; flex-direction: column; align-items: center; }
 .scoreboard { width: 100%; text-align: center; }
 .scoreboard .artist { margin: 6px 0 0; }
+.hit-rate { margin: 6px 0 0; color: #a5b7e7; font-size: .8rem; }
 .scoreboard .meter { margin: 10px 0 6px; }
+.rhythm-bar { display: flex; align-items: center; justify-content: center; gap: 4px; height: 28px; margin: 10px auto 6px; padding: 4px 8px; border: 1px solid #394c80; border-radius: 999px; background: #101a35; overflow: hidden; }
+.rhythm-bar span { display: block; width: 72%; height: 8px; border-radius: 999px; transform-origin: center; background: linear-gradient(90deg, #51e9ff, #c98cff); box-shadow: 0 0 14px #51e9ff99; transition: opacity 70ms linear, transform 70ms linear; }
 .track-title { width: 100%; margin-top: 14px; text-align: center; }
 .track-title h1 { margin: 0; color: #eef2ff; font-size: clamp(1.5rem, 4vw, 2.5rem); letter-spacing: .04em; text-shadow: 0 0 18px #51e9ff66; }
 .track-title p { margin: 5px 0 0; color: #7b91c9; font-size: .65rem; letter-spacing: .2em; }
 .game-layout { width: 100%; min-height: 0; }
 .play-column { flex: 0 1 520px; min-width: 0; }
 .scoreboard { flex: 0 0 auto; min-height: 78px; margin-bottom: 22px; }
-.playfield { width: 100%; flex: 0 0 auto; height: min(72dvh, calc(100dvh - 290px), 720px); }
+.playfield { width: 100%; flex: 0 0 auto; height: min(72dvh, calc(100dvh - 290px), 720px); transform: translateY(18px); }
 .track-title { flex: 0 0 auto; min-height: 58px; }
 .level-preview { margin-bottom: 14px; padding: 12px; border: 1px solid #394c80; border-radius: 8px; background: #101a35; }
 .level-preview-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
@@ -174,10 +177,17 @@
 .session-buttons button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 650px) {
   .game-layout { height: calc(100dvh - 126px); align-items: flex-start; padding-top: 12px; overflow-y: auto; }
-  .playfield { height: min(62dvh, 560px); min-height: 390px; }
+  .playfield { height: min(62dvh, 560px); min-height: 390px; transform: translateY(10px); }
+  .game-layout { flex-direction: column; gap: 12px; }
+  .side-panel { position: static; flex: 0 0 auto; width: 100%; }
   .scoreboard { margin-bottom: 18px; }
   .track-title { min-height: 52px; }
   .session-buttons { width: 100%; flex-wrap: wrap; }
   .session-buttons button { flex: 1; width: auto; padding-inline: 8px; }
   .main-menu-wrap { padding-inline: 0; }
 }
+.llm-fields { display: grid; gap: 12px; margin-block: 16px; }
+.llm-fields label { display: grid; gap: 5px; }
+.llm-fields input { width: 100%; padding: 8px; color: inherit; background: #111a32; border: 1px solid #6377a4; border-radius: 4px; }
+.flow-export-batches { list-style: none; padding: 0; max-height: min(38dvh, 340px); overflow-y: auto; }
+.flow-export-batches label { display: flex; gap: 8px; align-items: baseline; padding: 8px 4px; overflow-wrap: anywhere; cursor: pointer; }
